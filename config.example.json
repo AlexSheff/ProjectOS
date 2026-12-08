@@ -1,0 +1,20 @@
+{
+  "workspaceName": "My Workspace",
+  "ownerRole": "Workspace Owner",
+  "timezone": "UTC",
+  "firebase": {
+    "apiKey": "YOUR_FIREBASE_API_KEY",
+    "authDomain": "YOUR_PROJECT_ID.firebaseapp.com",
+    "projectId": "YOUR_PROJECT_ID",
+    "storageBucket": "YOUR_PROJECT_ID.firebasestorage.app",
+    "messagingSenderId": "YOUR_SENDER_ID",
+    "appId": "YOUR_APP_ID",
+    "firestoreDatabaseId": "(default)"
+  },
+  "integrations": {
+    "googleCalendar": true,
+    "googleSheets": true,
+    "googleDriveBackup": true,
+    "gmailInvites": false
+  }
+}

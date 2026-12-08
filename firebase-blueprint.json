@@ -1,0 +1,581 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "User workspace configuration and display preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roleTitle": { "type": "string", "maxLength": 100 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "autoBackupDrive": { "type": "boolean" },
+        "deadlineAlertsEnabled": { "type": "boolean" },
+        "lastDriveBackupAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "workspaceName", "theme", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A project space inside the user's portfolio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "type": { "type": "string", "maxLength": 60 },
+        "desc": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Active", "In Development", "Paused", "Background"] },
+        "visibility": { "type": "string", "enum": ["Private", "Link Only", "Public"] },
+        "attention": { "type": "string", "maxLength": 240 },
+        "nextStep": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 10000 },
+        "coverStart": { "type": "string", "maxLength": 20 },
+        "coverEnd": { "type": "string", "maxLength": 20 },
+        "links": { "type": "array", "description": "Bounded up to 10 external URLs" },
+        "locations": { "type": "array", "description": "Bounded up to 10 location strings" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "status", "visibility", "createdAt", "updatedAt"]
+    },
+    "ProjectMember": {
+      "title": "ProjectMember",
+      "description": "Collaborator membership record for a shared project.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "editor", "member", "viewer"] },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "projectId", "role", "joinedAt"]
+    },
+    "UserSharedProject": {
+      "title": "UserSharedProject",
+      "description": "Pointer to a shared project accepted by the user.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "editor", "member", "viewer"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "projectName", "role", "joinedAt"]
+    },
+    "ProjectInvite": {
+      "title": "ProjectInvite",
+      "description": "Email-targeted project access invite with selectable role.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "editor", "member", "viewer"] },
+        "token": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "projectName", "targetEmail", "role", "token", "createdBy", "status", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Actionable task with deadline and optional Google Calendar/Sheets sync metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "review", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "assignee": { "type": "string", "maxLength": 120 },
+        "calendarEventId": { "type": "string", "maxLength": 200 },
+        "sheetSynced": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "title", "status", "priority", "createdAt", "updatedAt"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "Project or reserve treasury wallet.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "balance": { "type": "number" },
+        "monthlyBudget": { "type": "number" },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "currency", "balance", "monthlyBudget", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial ledger entry for a treasury wallet.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "walletId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["income", "expense", "transfer"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "date": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "walletId", "type", "amount", "category", "date", "createdAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Network contact, partner, community, or service provider mapped to projects and coordinates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organization": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["team", "partner", "community", "service"] },
+        "role": { "type": "string", "maxLength": 100 },
+        "locationName": { "type": "string", "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "telegram": { "type": "string", "maxLength": 64 },
+        "url": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "projectIds": { "type": "array", "description": "Bounded up to 10 linked project IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "lat", "lng", "projectIds", "createdAt", "updatedAt"]
+    },
+    "ActivityEvent": {
+      "title": "ActivityEvent",
+      "description": "Workspace audit trail event.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["project", "task", "finance", "network", "sync", "share", "content"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "detail": { "type": "string", "maxLength": 300 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "title", "detail", "createdAt"]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Source content asset stored independently from platform-specific variants.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "contentType": { "type": "string", "enum": ["text", "image", "audio", "video", "link", "carousel"] },
+        "topic": { "type": "string", "maxLength": 100 },
+        "tags": { "type": "array", "description": "Bounded up to 10 tags" },
+        "hashtags": { "type": "array", "description": "Bounded up to 10 hashtags" },
+        "mentions": { "type": "array", "description": "Bounded up to 10 mentions" },
+        "ctaText": { "type": "string", "maxLength": 80 },
+        "ctaUrl": { "type": "string", "maxLength": 500 },
+        "mediaAssetIds": { "type": "array", "description": "Bounded up to 10 linked media asset IDs" },
+        "isTemplate": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "revision": { "type": "number" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "title", "contentType", "isTemplate", "archived", "revision", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "ContentRevision": {
+      "title": "ContentRevision",
+      "description": "Historical revision snapshot for a ContentItem.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contentItemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revision": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "note": { "type": "string", "maxLength": 300 },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "contentItemId", "revision", "title", "schemaVersion", "createdAt"]
+    },
+    "ContentVariant": {
+      "title": "ContentVariant",
+      "description": "Platform-adapted content variant derived from a source ContentItem.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contentItemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "enum": ["facebook_page", "facebook_group", "instagram", "youtube", "telegram", "x", "linkedin", "pinterest"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "hashtags": { "type": "array" },
+        "mentions": { "type": "array" },
+        "ctaText": { "type": "string", "maxLength": 80 },
+        "ctaUrl": { "type": "string", "maxLength": 500 },
+        "mediaAssetIds": { "type": "array" },
+        "characterCount": { "type": "number" },
+        "validationErrors": { "type": "array" },
+        "workflowStatus": { "type": "string", "enum": ["DRAFT", "REVIEW", "APPROVED"] },
+        "aiGenerated": { "type": "boolean" },
+        "aiProvider": { "type": "string", "maxLength": 64 },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "contentItemId", "platform", "workflowStatus", "aiGenerated", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadata pointer to Firebase Storage or external HTTPS media asset.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contentItemId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mediaType": { "type": "string", "enum": ["image", "audio", "video", "document"] },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sizeBytes": { "type": "number" },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "altText": { "type": "string", "maxLength": 300 },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "name", "mediaType", "mimeType", "sizeBytes", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "PublishingChannel": {
+      "title": "PublishingChannel",
+      "description": "Client-safe publishing channel configuration without OAuth secrets or tokens.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "enum": ["facebook_page", "facebook_group", "instagram", "youtube", "telegram", "x", "linkedin", "pinterest"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "accountHandle": { "type": "string", "maxLength": 120 },
+        "externalAccountId": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["connected", "manual_only", "expired", "disconnected", "error"] },
+        "oauthScopes": { "type": "array" },
+        "capabilities": { "type": "object" },
+        "tokenExpiresAt": { "type": "string", "maxLength": 48 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 48 },
+        "lastError": { "type": "string", "maxLength": 400 },
+        "enabled": { "type": "boolean" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "platform", "displayName", "status", "enabled", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "PublishingJob": {
+      "title": "PublishingJob",
+      "description": "Idempotent publishing queue job with explicit workflow and execution states.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contentItemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "variantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["facebook_page", "facebook_group", "instagram", "youtube", "telegram", "x", "linkedin", "pinterest"] },
+        "status": { "type": "string", "enum": ["DRAFT", "REVIEW", "APPROVED", "SCHEDULED", "PROCESSING", "PUBLISHED", "FAILED", "RETRY", "CANCELLED", "REQUIRES_MANUAL_ACTION"] },
+        "scheduledAtIso": { "type": "string", "maxLength": 48 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "scheduledEpochMs": { "type": "number" },
+        "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 180 },
+        "retryCount": { "type": "number" },
+        "maxRetries": { "type": "number" },
+        "nextRetryAtMs": { "type": "number" },
+        "recurrenceRule": { "type": "string", "enum": ["none", "daily", "weekly", "monthly"] },
+        "queuePaused": { "type": "boolean" },
+        "externalPostId": { "type": "string", "maxLength": 200 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "manualInstructions": { "type": "string", "maxLength": 500 },
+        "lastError": { "type": "string", "maxLength": 500 },
+        "lockedBy": { "type": "string", "maxLength": 128 },
+        "lockedAtMs": { "type": "number" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "contentItemId", "variantId", "channelId", "platform", "status", "scheduledAtIso", "timezone", "scheduledEpochMs", "idempotencyKey", "retryCount", "maxRetries", "recurrenceRule", "queuePaused", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Content campaign grouping items, channels, and analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "objective": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "paused", "completed", "archived"] },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "targetChannels": { "type": "array" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "name", "status", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Native event-driven project-scoped automation rule without arbitrary scripts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "enabled": { "type": "boolean" },
+        "triggerType": { "type": "string" },
+        "targetPlatform": { "type": "string", "maxLength": 32 },
+        "rssOrSourceUrl": { "type": "string", "maxLength": 500 },
+        "minQueueThreshold": { "type": "number" },
+        "conditionStatus": { "type": "string", "maxLength": 48 },
+        "conditionContentType": { "type": "string", "maxLength": 32 },
+        "actions": { "type": "array" },
+        "delayMinutes": { "type": "number" },
+        "maxExecutions": { "type": "number" },
+        "executionCount": { "type": "number" },
+        "retryLimit": { "type": "number" },
+        "cooldownMinutes": { "type": "number" },
+        "lastExecutedAtIso": { "type": "string", "maxLength": 48 },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "name", "enabled", "triggerType", "actions", "delayMinutes", "maxExecutions", "executionCount", "retryLimit", "cooldownMinutes", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "AutomationExecution": {
+      "title": "AutomationExecution",
+      "description": "Execution log entry for an AutomationRule run.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ruleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ruleName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "triggerType": { "type": "string", "maxLength": 48 },
+        "status": { "type": "string", "enum": ["succeeded", "skipped", "failed"] },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdJobIds": { "type": "array" },
+        "error": { "type": "string", "maxLength": 400 },
+        "executedAtMs": { "type": "number" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "ruleId", "ruleName", "triggerType", "status", "summary", "executedAtMs", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "PublicationHistoryRecord": {
+      "title": "PublicationHistoryRecord",
+      "description": "Audit trail of publishing state transitions and API outcomes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "maxLength": 128 },
+        "contentItemId": { "type": "string", "maxLength": 128 },
+        "variantId": { "type": "string", "maxLength": 128 },
+        "channelId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["facebook_page", "facebook_group", "instagram", "youtube", "telegram", "x", "linkedin", "pinterest"] },
+        "action": { "type": "string", "enum": ["queued", "published", "failed", "retried", "cancelled", "manual_completed", "auth_connected", "auth_revoked"] },
+        "externalPostId": { "type": "string", "maxLength": 200 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "detail": { "type": "string", "maxLength": 500 },
+        "recordedAtMs": { "type": "number" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "platform", "action", "detail", "recordedAtMs", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "AnalyticsRecord": {
+      "title": "AnalyticsRecord",
+      "description": "Official platform API analytics snapshot with source and timestamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "jobId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["facebook_page", "facebook_group", "instagram", "youtube", "telegram", "x", "linkedin", "pinterest"] },
+        "sourceApi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "metricWindow": { "type": "string", "maxLength": 64 },
+        "impressions": { "type": "number" },
+        "reach": { "type": "number" },
+        "engagement": { "type": "number" },
+        "clicks": { "type": "number" },
+        "videoViews": { "type": "number" },
+        "failuresCount": { "type": "number" },
+        "fetchedAtIso": { "type": "string", "maxLength": 48 },
+        "dataDelayNotice": { "type": "string", "maxLength": 200 },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "channelId", "platform", "sourceApi", "fetchedAtIso", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "AIProviderConfig": {
+      "title": "AIProviderConfig",
+      "description": "Non-secret AI provider preference record; API keys live only in server-only secrets.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enabled": { "type": "boolean" },
+        "provider": { "type": "string", "enum": ["openai", "anthropic", "gemini", "openrouter", "custom"] },
+        "model": { "type": "string", "maxLength": 120 },
+        "customEndpoint": { "type": "string", "maxLength": 300 },
+        "hasApiKey": { "type": "boolean" },
+        "requireManualApproval": { "type": "boolean" },
+        "allowAutoPublishGenerated": { "type": "boolean" },
+        "schemaVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "enabled", "provider", "hasApiKey", "requireManualApproval", "allowAutoPublishGenerated", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "ServerOnlySecret": {
+      "title": "ServerOnlySecret",
+      "description": "Encrypted server-only OAuth tokens and AI API keys denied to all client SDK reads/writes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "encryptedPayload": { "type": "string", "maxLength": 8000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "encryptedPayload", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Workspace settings and preferences owned by uid."
+    },
+    "/users/{uid}/sharedProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/UserSharedProject" },
+      "description": "Accepted shared project references owned by uid."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Portfolio project spaces owned by ownerId or shared via members subcollection."
+    },
+    "/projects/{projectId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ProjectMember" },
+      "description": "Collaborator role grants for a project."
+    },
+    "/projectInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/ProjectInvite" },
+      "description": "Email-targeted share invites with scoped roles."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Tasks and deadlines linked to projects."
+    },
+    "/wallets/{walletId}": {
+      "schema": { "$ref": "#/entities/Wallet" },
+      "description": "Finance & Treasury project wallets."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Treasury income, expense, and transfer ledger entries."
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Network & Locations contacts linked across projects."
+    },
+    "/activity/{eventId}": {
+      "schema": { "$ref": "#/entities/ActivityEvent" },
+      "description": "Workspace audit trail log entries."
+    },
+    "/contentItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Content Factory source content library items."
+    },
+    "/contentItems/{itemId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/ContentRevision" },
+      "description": "Revision snapshots for source content items."
+    },
+    "/contentVariants/{variantId}": {
+      "schema": { "$ref": "#/entities/ContentVariant" },
+      "description": "Platform-adapted content variants."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Media asset metadata pointing to Firebase Storage or HTTPS URLs."
+    },
+    "/publishingChannels/{channelId}": {
+      "schema": { "$ref": "#/entities/PublishingChannel" },
+      "description": "Non-secret publishing destination channels and capabilities."
+    },
+    "/publishingJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/PublishingJob" },
+      "description": "Publishing queue jobs with idempotency and execution state."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Content Factory campaigns."
+    },
+    "/automationRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Project-scoped native automation rules."
+    },
+    "/automationExecutions/{executionId}": {
+      "schema": { "$ref": "#/entities/AutomationExecution" },
+      "description": "Automation rule execution history records."
+    },
+    "/publicationHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/PublicationHistoryRecord" },
+      "description": "Audit log of publication outcomes and channel auth changes."
+    },
+    "/analyticsRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/AnalyticsRecord" },
+      "description": "Official API analytics records."
+    },
+    "/aiProviderConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/AIProviderConfig" },
+      "description": "Non-secret AI provider configuration per user."
+    },
+    "/channelSecrets/{secretId}": {
+      "schema": { "$ref": "#/entities/ServerOnlySecret" },
+      "description": "Server-only encrypted OAuth tokens (denied to clients)."
+    },
+    "/aiProviderSecrets/{secretId}": {
+      "schema": { "$ref": "#/entities/ServerOnlySecret" },
+      "description": "Server-only encrypted AI API keys (denied to clients)."
+    },
+    "/rateLimits/{limitId}": {
+      "schema": { "$ref": "#/entities/ServerOnlySecret" },
+      "description": "Server-only rate limiting buckets (denied to clients)."
+    }
+  }
+}

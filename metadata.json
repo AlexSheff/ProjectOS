@@ -1,0 +1,6 @@
+{
+  "name": "ProjectOS",
+  "description": "Real-time cross-platform workspace for project tasks, treasury, network locations, and Google Workspace sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

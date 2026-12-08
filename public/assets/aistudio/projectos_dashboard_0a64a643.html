@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10131b">
+<title>ProjectOS — Workspace</title>
+<style>
+:root{
+  --bg:#0d1017;--panel:#151a24;--panel2:#1a202c;--panel3:#202838;
+  --line:#293243;--text:#edf1f7;--muted:#8d98aa;--accent:#8b9cff;
+  --accent2:#687cf2;--cyan:#67d6d0;--green:#67d6a1;--amber:#f0bd6b;
+  --red:#ef858d;--radius:16px;--shadow:0 18px 50px #0005;
+}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#283456 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.sidebar{background:#10141dce;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 9px}
+.brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#9caaff,#6577ec);display:grid;place-items:center;color:#101522;font-weight:900;font-size:17px;box-shadow:0 7px 22px #6679ef55}
+.brand strong{font-size:15px;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.workspace-switch{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;color:var(--text);width:100%;text-align:left}
+.workspace-switch small{display:block;color:var(--muted);font-size:11px}.workspace-switch b{font-size:12px}
+.nav-label{padding:0 10px;color:#657186;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;color:#aab4c4;padding:10px 11px;border-radius:10px;text-align:left;display:flex;align-items:center;gap:11px;transition:.18s}
+.nav button:hover{background:#ffffff09;color:white}.nav button.active{background:#8193ff1b;color:#c4ccff;box-shadow:inset 2px 0 var(--accent)}
+.ico{width:18px;text-align:center;font-size:15px}.nav .count{margin-left:auto;font-size:10px;color:#8290a7;background:#ffffff0a;padding:2px 7px;border-radius:20px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--line);padding:15px 8px 0;color:var(--muted);font-size:11px}
+.profile{display:flex;gap:10px;align-items:center;margin-top:13px;color:var(--text)}.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#303c5a;color:#dbe0ff;font-weight:700}
+main{min-width:0;padding:26px clamp(18px,3vw,42px) 50px;max-width:1600px;width:100%;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+.crumb{color:var(--muted);font-size:12px}.crumb b{color:#e9edf7;font-weight:600}
+.top-actions{display:flex;gap:9px;align-items:center}
+.icon-btn,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:9px 12px}
+.icon-btn{width:38px;height:38px;padding:0}.btn.primary{background:linear-gradient(135deg,#8293ff,#6678ed);border-color:transparent;color:#0e1425;font-weight:700}
+.btn.ghost{background:transparent}.btn:hover,.icon-btn:hover{filter:brightness(1.15)}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:22px}
+.eyebrow{color:var(--accent);font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:5px 0 5px;line-height:1.12}
+.sub{color:var(--muted);margin:0;max-width:650px}
+.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
+.card{background:linear-gradient(145deg,#191f2b,#141923);border:1px solid var(--line);border-radius:var(--radius);padding:17px;min-width:0}
+.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.stat-icon{width:29px;height:29px;border-radius:9px;background:#8495ff18;color:#aab5ff;display:grid;place-items:center}
+.stat-value{font-size:27px;letter-spacing:-.04em;font-weight:700;margin:9px 0 2px}.stat-note{color:var(--muted);font-size:11px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;gap:12px}.section-head h2{font-size:15px;margin:0;letter-spacing:-.01em}.section-head span{color:var(--muted);font-size:11px}
+.project-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.project-card{padding:0;overflow:hidden;cursor:pointer;transition:transform .18s,border-color .18s;position:relative}
+.project-card:hover{transform:translateY(-3px);border-color:#7184d8}
+.project-cover{height:82px;padding:15px 17px;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(120deg,var(--cover1),var(--cover2));position:relative;overflow:hidden}
+.project-cover:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff25;border-radius:50%;right:22px;top:-92px;box-shadow:0 0 0 18px #ffffff09,0 0 0 38px #ffffff06}
+.project-symbol{font-size:24px;position:relative;z-index:1}.project-type{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#ffffffc7;position:relative;z-index:1}
+.project-body{padding:15px 17px 16px}.project-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.project-title h3{font-size:15px;margin:0}.project-desc{color:var(--muted);font-size:11px;min-height:34px;margin:7px 0 13px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#b8c4d6;background:#ffffff0a;padding:4px 8px;border-radius:20px;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green)}.dot.amber{background:var(--amber)}.dot.gray{background:#778399}
+.project-meta{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:11px;color:var(--muted);font-size:10px}
+.two-col{grid-template-columns:minmax(0,1.45fr) minmax(260px,.85fr);margin-top:18px}
+.activity{display:grid;gap:0}.activity-row{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid #ffffff0a}.activity-row:last-child{border:0}.activity-icon{width:29px;height:29px;border-radius:9px;background:#ffffff0b;display:grid;place-items:center;flex-shrink:0}.activity-row b{font-size:11px;font-weight:600}.activity-row p{margin:2px 0 0;color:var(--muted);font-size:10px}.activity-time{margin-left:auto;color:#69768b;font-size:10px;white-space:nowrap}
+.quick-list{display:grid;gap:9px}.quick{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff0a;background:#ffffff04;border-radius:11px}.quick .qicon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#8193ff18}.quick b{font-size:11px}.quick small{display:block;color:var(--muted);font-size:10px}.quick button{margin-left:auto;border:0;background:transparent;color:#9eacff;font-size:11px}
+.view{display:none}.view.active{display:block}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:17px 0}.search{background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;min-width:220px;outline:none}.search:focus,select:focus,input:focus,textarea:focus{border-color:#8293ff}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 11px;outline:none}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{width:100%;border-collapse:collapse;min-width:650px}th{text-align:left;color:#748198;font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;background:#ffffff04}td,th{padding:13px 15px;border-bottom:1px solid #ffffff0b}td{font-size:12px}tr:last-child td{border:0}tbody tr:hover{background:#ffffff05}
+.project-cell{display:flex;align-items:center;gap:10px}.mini-mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px}
+.pill{display:inline-flex;border:1px solid var(--line);border-radius:20px;padding:4px 8px;font-size:10px;color:#b9c4d5}
+.access-layout{grid-template-columns: minmax(0,1.3fr) minmax(250px,.7fr)}
+.access-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:13px 0}
+.level{border:1px solid var(--line);border-radius:10px;padding:10px 7px;text-align:center;background:#ffffff03}.level b{display:block;font-size:11px}.level small{color:var(--muted);font-size:9px}
+.access-row{display:grid;grid-template-columns:1.2fr repeat(5,1fr);gap:4px;align-items:center;padding:11px 0;border-bottom:1px solid #ffffff0b;font-size:11px}.access-row:last-child{border:0}.access-row .cell{text-align:center}.access-row input{accent-color:#8293ff}
+.note{padding:12px;border-radius:11px;background:#8193ff10;border:1px solid #8193ff28;color:#b9c4ef;font-size:11px}
+.detail-hero{border-radius:17px;padding:22px;background:linear-gradient(115deg,var(--cover1),var(--cover2));display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:15px}
+.detail-hero h2{font-size:23px;margin:4px 0}.detail-hero p{color:#ffffffc7;margin:0;font-size:12px}
+.detail-tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin-bottom:15px;overflow:auto}
+.detail-tabs button{background:transparent;border:0;color:var(--muted);padding:10px 13px;border-bottom:2px solid transparent;white-space:nowrap;font-size:11px}
+.detail-tabs button.active{color:#c4ccff;border-color:var(--accent)}
+.detail-panel{display:none}.detail-panel.active{display:block}
+.field{display:grid;gap:6px;margin-bottom:13px}.field label{font-size:11px;color:var(--muted)}.field input,.field textarea,.field select{width:100%;background:#10151e;border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--text);outline:none}.field textarea{min-height:75px;resize:vertical}
+.modal-backdrop{position:fixed;inset:0;background:#05070bd9;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal-backdrop.open{display:flex}.modal{width:min(520px,100%);background:#171d29;border:1px solid #354057;border-radius:18px;padding:22px;box-shadow:var(--shadow)}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modal h2{font-size:18px;margin:0}.close{background:transparent;border:0;color:var(--muted);font-size:21px}
+.toast{position:fixed;right:22px;bottom:22px;background:#222c3b;border:1px solid #475572;color:var(--text);padding:12px 16px;border-radius:11px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:20;font-size:12px}.toast.show{opacity:1;transform:translateY(0)}
+.mobile-menu{display:none}
+@media(max-width:1100px){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:8;left:-270px;width:248px;transition:left .2s;box-shadow:var(--shadow)}.sidebar.open{left:0}.mobile-menu{display:inline-grid;place-items:center}.topbar{margin-bottom:20px}.page-head{align-items:flex-start;flex-direction:column}.project-grid,.two-col,.access-layout{grid-template-columns:1fr}main{padding:17px 14px 35px}.stats{gap:9px}.card{padding:13px}.stat-value{font-size:23px}.access-levels{grid-template-columns:repeat(5,minmax(0,1fr))}.access-levels .level{padding:8px 3px}.access-row{font-size:9px}.access-row input{width:12px}.top-actions .btn{padding:8px 9px;font-size:11px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">P</div><div><strong>PROJECTOS</strong><small>personal command center</small></div></div>
+  <button class="workspace-switch" onclick="toast('Рабочее пространство: Alex / Principal Architect')"><span><small>WORKSPACE</small><b>Alex · Portfolio</b></span><span>⌄</span></button>
+  <div><div class="nav-label">Workspace</div><nav class="nav">
+    <button class="active" data-view="overview"><span class="ico">◫</span>Обзор</button>
+    <button data-view="projects"><span class="ico">▦</span>Проекты <span class="count" id="projectCount">6</span></button>
+    <button data-view="access"><span class="ico">◈</span>Доступы и видимость</button>
+    <button data-view="activity"><span class="ico">◷</span>Активность</button>
+  </nav></div>
+  <div><div class="nav-label">Management</div><nav class="nav">
+    <button data-view="integrations"><span class="ico">⌘</span>Интеграции</button>
+    <button data-view="settings"><span class="ico">⚙</span>Настройки</button>
+  </nav></div>
+  <div class="sidebar-bottom">LOCAL PROTOTYPE · v0.1
+    <div class="profile"><div class="avatar">A</div><div><b style="font-size:11px">Alex</b><small style="display:block;color:var(--muted)">Owner · Architect</small></div><span style="margin-left:auto">•••</span></div>
+  </div>
+</aside>
+<main>
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:11px"><button class="icon-btn mobile-menu" id="menuBtn">☰</button><div class="crumb">Workspace <span style="color:#526078">/</span> <b id="crumb">Обзор</b></div></div>
+    <div class="top-actions"><button class="icon-btn" title="Уведомления" onclick="toast('Новых уведомлений нет')">♧</button><button class="btn ghost" onclick="openModal('projectModal')">＋ Новый проект</button></div>
+  </div>
+
+  <section class="view active" id="overview">
+    <div class="page-head"><div><div class="eyebrow">Portfolio intelligence</div><h1>Command center</h1><p class="sub">Единая точка управления проектами, доступами и состоянием портфеля.</p></div><button class="btn primary" onclick="openModal('projectModal')">＋ Добавить проект</button></div>
+    <div class="grid stats">
+      <div class="card"><div class="stat-top">Всего проектов <span class="stat-icon">▦</span></div><div class="stat-value" id="statProjects">6</div><div class="stat-note">В текущем портфеле</div></div>
+      <div class="card"><div class="stat-top">Активные <span class="stat-icon">↗</span></div><div class="stat-value" id="statActive">3</div><div class="stat-note">Требуют регулярного внимания</div></div>
+      <div class="card"><div class="stat-top">Публичные <span class="stat-icon">◎</span></div><div class="stat-value" id="statPublic">2</div><div class="stat-note">Видимость на уровне проекта</div></div>
+      <div class="card"><div class="stat-top">Требуют внимания <span class="stat-icon">⌁</span></div><div class="stat-value" id="statAttention">2</div><div class="stat-note">Проверить состояние и следующие шаги</div></div>
+    </div>
+    <div class="section-head"><h2>Проекты</h2><button class="btn ghost" onclick="showView('projects')">Все проекты →</button></div>
+    <div class="grid project-grid" id="overviewProjects"></div>
+    <div class="grid two-col">
+      <div class="card"><div class="section-head" style="margin:0 0 7px"><h2>Последняя активность</h2><span>Локальная демо-лента</span></div><div class="activity" id="overviewActivity"></div></div>
+      <div class="card"><div class="section-head" style="margin:0 0 12px"><h2>Быстрые действия</h2></div><div class="quick-list">
+        <div class="quick"><span class="qicon">◈</span><div><b>Матрица доступов</b><small>Настроить роли и права</small></div><button onclick="showView('access')">Открыть →</button></div>
+        <div class="quick"><span class="qicon">⌘</span><div><b>Подключить интеграцию</b><small>Telegram, GitHub, платежи</small></div><button onclick="showView('integrations')">Открыть →</button></div>
+        <div class="quick"><span class="qicon">＋</span><div><b>Создать проект</b><small>Добавить пространство</small></div><button onclick="openModal('projectModal')">Создать →</button></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="view" id="projects">
+    <div class="page-head"><div><div class="eyebrow">Portfolio</div><h1>Все проекты</h1><p class="sub">Переключайтесь между проектами и открывайте их рабочие пространства.</p></div><button class="btn primary" onclick="openModal('projectModal')">＋ Новый проект</button></div>
+    <div class="toolbar"><input class="search" id="projectSearch" placeholder="Поиск проектов…"><select id="statusFilter"><option value="">Все состояния</option><option>Активный</option><option>Разработка</option><option>Пауза</option><option>Фоновый</option></select><select id="visibilityFilter"><option value="">Любая видимость</option><option>Приватный</option><option>По ссылке</option><option>Публичный</option></select></div>
+    <div class="grid project-grid" id="allProjects"></div>
+  </section>
+
+  <section class="view" id="projectDetail">
+    <div class="crumb" style="margin-bottom:15px"><a href="#" onclick="showView('projects');return false" style="color:#aab6ff;text-decoration:none">Проекты</a> / <b id="detailCrumb">Проект</b></div>
+    <div class="detail-hero" id="detailHero"><div><div class="project-type">PROJECT SPACE</div><h2 id="detailTitle">Project</h2><p id="detailDescription"></p></div><div style="text-align:right"><div id="detailStatus"></div><button class="btn" style="margin-top:12px;background:#ffffff16;border-color:#ffffff30" onclick="editCurrentProject()">Редактировать</button></div></div>
+    <div class="detail-tabs"><button class="active" data-tab="summary">Сводка</button><button data-tab="permissions">Доступы</button><button data-tab="resources">Ресурсы</button><button data-tab="notes">Заметки</button></div>
+    <div class="detail-panel active" id="tab-summary"><div class="grid stats" style="grid-template-columns:repeat(3,1fr)"><div class="card"><div class="stat-top">Видимость</div><div class="stat-value" style="font-size:19px" id="detailVisibility">Приватный</div><div class="stat-note">Уровень публикации проекта</div></div><div class="card"><div class="stat-top">Участники</div><div class="stat-value" style="font-size:19px">1</div><div class="stat-note">Демо-значение</div></div><div class="card"><div class="stat-top">Последнее обновление</div><div class="stat-value" style="font-size:19px">—</div><div class="stat-note">Подключить журнал событий</div></div></div><div class="card"><h3 style="font-size:13px;margin-top:0">Состояние проекта</h3><p id="detailStateText" class="sub"></p><div class="field"><label>Следующий шаг</label><input id="nextStep" placeholder="Определить ближайший проверяемый результат"></div><button class="btn primary" onclick="saveNextStep()">Сохранить следующий шаг</button></div></div>
+    <div class="detail-panel" id="tab-permissions"><div class="card"><h3 style="font-size:13px;margin-top:0">Доступ к проекту</h3><p class="sub">Права проекта наследуются разделами, если не задано отдельное правило.</p><div class="field"><label>Видимость проекта</label><select id="detailVisibilitySelect" onchange="changeDetailVisibility(this.value)"><option>Приватный</option><option>По ссылке</option><option>Публичный</option></select></div><div class="note">В этой версии переключатели демонстрационные. Реальная авторизация и серверная проверка прав не реализованы.</div></div></div>
+    <div class="detail-panel" id="tab-resources"><div class="card"><h3 style="font-size:13px;margin-top:0">Ресурсы и интеграции</h3><p class="sub">Подключите репозитории, домены, Telegram-ботов, документы и внешние сервисы.</p><div class="quick-list"><div class="quick"><span class="qicon">⌘</span><div><b>GitHub repository</b><small>Не подключён</small></div><button onclick="toast('В следующей версии: OAuth GitHub')">Подключить</button></div><div class="quick"><span class="qicon">✈</span><div><b>Telegram bot</b><small>Не подключён</small></div><button onclick="toast('В следующей версии: Telegram Bot API')">Подключить</button></div></div></div></div>
+    <div class="detail-panel" id="tab-notes"><div class="card"><h3 style="font-size:13px;margin-top:0">Рабочие заметки</h3><div class="field"><label>Заметка проекта</label><textarea id="projectNotes" placeholder="Решения, риски, гипотезы, ссылки…"></textarea></div><button class="btn primary" onclick="saveNotes()">Сохранить заметку</button></div></div>
+  </section>
+
+  <section class="view" id="access">
+    <div class="page-head"><div><div class="eyebrow">Governance</div><h1>Доступы и видимость</h1><p class="sub">Общая модель: от полностью приватного пространства до открытого публичного доступа.</p></div></div>
+    <div class="grid access-layout">
+      <div class="card"><h2 style="font-size:14px;margin:0">Уровни видимости</h2><div class="access-levels">
+        <div class="level"><b>Private</b><small>Только владелец</small></div><div class="level"><b>Team</b><small>Приглашённые</small></div><div class="level"><b>Link</b><small>По ссылке</small></div><div class="level"><b>Community</b><small>Участники</small></div><div class="level"><b>Public</b><small>Все</small></div>
+      </div><div class="note">Видимость и разрешения — разные параметры. Публичный проект не означает, что все его разделы и данные доступны на редактирование.</div>
+      <h3 style="font-size:12px;margin:20px 0 7px">Матрица ролей</h3><div class="access-row" style="color:var(--muted);font-size:9px"><b>Раздел</b><div class="cell">Owner</div><div class="cell">Admin</div><div class="cell">Editor</div><div class="cell">Member</div><div class="cell">Public</div></div>
+      <div id="permissionMatrix"></div>
+      <button class="btn primary" style="margin-top:15px" onclick="toast('Матрица сохранена только в интерфейсе демо')">Сохранить матрицу</button></div>
+      <div class="card"><h2 style="font-size:14px;margin:0 0 12px">Принципы доступа</h2><div class="quick-list">
+        <div class="quick"><span class="qicon">♙</span><div><b>Owner</b><small>Полный контроль, включая удаление</small></div></div>
+        <div class="quick"><span class="qicon">⚙</span><div><b>Admin</b><small>Управление участниками и настройками</small></div></div>
+        <div class="quick"><span class="qicon">✎</span><div><b>Editor</b><small>Изменение контента и ресурсов</small></div></div>
+        <div class="quick"><span class="qicon">◉</span><div><b>Member</b><small>Работа внутри разрешённых разделов</small></div></div>
+        <div class="quick"><span class="qicon">◎</span><div><b>Public</b><small>Только опубликованные материалы</small></div></div>
+      </div><div class="note" style="margin-top:15px">Рекомендуемая модель: deny by default, минимально необходимые права, отдельные разрешения на просмотр / создание / изменение / удаление.</div></div>
+    </div>
+  </section>
+
+  <section class="view" id="activity">
+    <div class="page-head"><div><div class="eyebrow">Audit trail</div><h1>Активность</h1><p class="sub">Единая лента событий портфеля. Сейчас отображаются демонстрационные события.</p></div></div>
+    <div class="card"><div class="activity" id="fullActivity"></div></div>
+  </section>
+
+  <section class="view" id="integrations">
+    <div class="page-head"><div><div class="eyebrow">Connectivity</div><h1>Интеграции</h1><p class="sub">Внешние сервисы, которые могут стать частью общей системы управления.</p></div></div>
+    <div class="grid project-grid">
+      <div class="card"><div class="stat-icon">✈</div><h3 style="font-size:14px">Telegram</h3><p class="sub">Боты, Mini Apps, уведомления, Stars и Serverless.</p><span class="pill">Не подключён</span></div>
+      <div class="card"><div class="stat-icon">⌘</div><h3 style="font-size:14px">GitHub</h3><p class="sub">Репозитории, issues, релизы, коммиты и состояние разработки.</p><span class="pill">Не подключён</span></div>
+      <div class="card"><div class="stat-icon">✧</div><h3 style="font-size:14px">AI services</h3><p class="sub">Обработка документов, агенты, классификация и генерация.</p><span class="pill">Не подключён</span></div>
+      <div class="card"><div class="stat-icon">$</div><h3 style="font-size:14px">Payments</h3><p class="sub">Stars для цифровых товаров; внешние провайдеры для физических.</p><span class="pill">Не подключён</span></div>
+      <div class="card"><div class="stat-icon">☁</div><h3 style="font-size:14px">Storage</h3><p class="sub">Файлы, медиа, документы, резервные копии.</p><span class="pill">Не подключён</span></div>
+      <div class="card"><div class="stat-icon">◷</div><h3 style="font-size:14px">Automation</h3><p class="sub">События, расписания, фоновые задачи и оповещения.</p><span class="pill">Не подключён</span></div>
+    </div>
+  </section>
+
+  <section class="view" id="settings">
+    <div class="page-head"><div><div class="eyebrow">Configuration</div><h1>Настройки workspace</h1><p class="sub">Базовые параметры прототипа.</p></div></div>
+    <div class="card" style="max-width:720px"><div class="field"><label>Название рабочего пространства</label><input value="Alex · Portfolio"></div><div class="field"><label>Ваша роль</label><input value="Principal Systems Architect" readonly></div><div class="field"><label>Часовой пояс</label><select><option>Asia/Manila (UTC+8)</option><option>UTC</option></select></div><div class="field"><label>Режим интерфейса</label><select><option>Dark — default</option></select></div><div class="note">Это статический HTML-прототип. Данные новых проектов и изменения заметок хранятся в localStorage этого браузера.</div></div>
+  </section>
+</main>
+</div>
+
+<div class="modal-backdrop" id="projectModal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Новый проект</h2><button class="close" onclick="closeModal('projectModal')">×</button></div>
+  <div class="field"><label>Название</label><input id="newName" placeholder="Например, New initiative"></div>
+  <div class="field"><label>Краткое описание</label><textarea id="newDesc" placeholder="Для чего существует проект?"></textarea></div>
+  <div class="field"><label>Состояние</label><select id="newStatus"><option>Разработка</option><option>Активный</option><option>Пауза</option><option>Фоновый</option></select></div>
+  <div class="field"><label>Видимость</label><select id="newVisibility"><option>Приватный</option><option>По ссылке</option><option>Публичный</option></select></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn ghost" onclick="closeModal('projectModal')">Отмена</button><button class="btn primary" onclick="saveProject()">Сохранить проект</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const initialProjects=[
+ {id:'neuromicon',name:'Neuromicon',symbol:'◉',type:'Transmedia universe',desc:'Cyber-philosophy, music, book, ARG and interactive experiences.',status:'Активный',visibility:'Публичный',attention:'Аудитория и монетизация',c1:'#463c86',c2:'#172e51',next:'Проверить путь пользователя от знакомства до первого платного продукта.'},
+ {id:'uucp',name:'UUCP Film Festival',symbol:'▣',type:'Film & community',desc:'Независимый кинофестиваль и инфраструктура для авторов.',status:'Активный',visibility:'Публичный',attention:'Подготовка Season 3',c1:'#874d42',c2:'#392b46',next:'Сформировать минимальную систему приёма заявок на Season 3.'},
+ {id:'tgbi',name:'TGBI-TO',symbol:'✥',type:'International organization',desc:'Международная координация, главы, события и материалы.',status:'Активный',visibility:'Приватный',attention:'',c1:'#426d73',c2:'#1c3549',next:'Определить структуру ролей и каталог глав.'},
+ {id:'kain',name:'Kain-Tayo / Rice Circle',symbol:'◌',type:'Community initiative',desc:'Buy 1 + Give 1: учёт порций, пожертвований и распределения.',status:'Разработка',visibility:'По ссылке',attention:'Проверка операционной модели',c1:'#88734a',c2:'#3d4936',next:'Проверить учёт одной реальной транзакции и выдачи порции.'},
+ {id:'mommy',name:'MOMMY',symbol:'♡',type:'Social support',desc:'Текстовая платформа обращений и поддержки без голосовой записи.',status:'Пауза',visibility:'Приватный',attention:'',c1:'#8a5472',c2:'#392b4c',next:'Уточнить модель безопасного хранения обращений.'},
+ {id:'silicon',name:'Silicon Printer',symbol:'◈',type:'Research & engineering',desc:'Исследование упрощённого производства и очистки кремния.',status:'Разработка',visibility:'Приватный',attention:'Физическая реализуемость',c1:'#4d6b8d',c2:'#202d4b',next:'Свести проверяемые физические механизмы разделения примесей.'}
+];
+let projects=JSON.parse(localStorage.getItem('projectos_projects')||'null')||initialProjects;
+let current=null,editingId=null;
+const activities=[
+ ['◈','Изменена архитектура доступа','Общая модель ролей подготовлена','Сегодня'],
+ ['✦','Neuromicon','Проект отмечен как активный','Недавно'],
+ ['▣','UUCP Film Festival','Season 3 — планирование','Недавно'],
+ ['＋','Workspace','Создан прототип ProjectOS','Сегодня']
+];
+function persist(){localStorage.setItem('projectos_projects',JSON.stringify(projects))}
+function visibilityLabel(v){return v==='Публичный'?'Public':v==='По ссылке'?'Link only':'Private'}
+function statusDot(s){return s==='Активный'?'':s==='Разработка'?'amber':'gray'}
+function projectCard(p){return `<article class="card project-card" onclick="openProject('${p.id}')"><div class="project-cover" style="--cover1:${p.c1};--cover2:${p.c2}"><span class="project-symbol">${p.symbol}</span><span class="project-type">${p.type}</span></div><div class="project-body"><div class="project-title"><h3>${esc(p.name)}</h3><span class="status"><i class="dot ${statusDot(p.status)}"></i>${p.status}</span></div><p class="project-desc">${esc(p.desc)}</p><div class="project-meta"><span>${visibilityLabel(p.visibility)}</span><span>Открыть пространство ↗</span></div></div></article>`}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ document.getElementById('overviewProjects').innerHTML=projects.slice(0,3).map(projectCard).join('');
+ document.getElementById('allProjects').innerHTML=projects.map(projectCard).join('');
+ document.getElementById('projectCount').textContent=projects.length;
+ document.getElementById('statProjects').textContent=projects.length;
+ document.getElementById('statActive').textContent=projects.filter(p=>p.status==='Активный').length;
+ document.getElementById('statPublic').textContent=projects.filter(p=>p.visibility==='Публичный').length;
+ document.getElementById('statAttention').textContent=projects.filter(p=>p.attention).length;
+ const rows=activities.map(a=>`<div class="activity-row"><div class="activity-icon">${a[0]}</div><div><b>${a[1]}</b><p>${a[2]}</p></div><span class="activity-time">${a[3]}</span></div>`).join('');
+ document.getElementById('overviewActivity').innerHTML=rows;document.getElementById('fullActivity').innerHTML=rows;
+}
+function showView(id){
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
+ const names={overview:'Обзор',projects:'Проекты',access:'Доступы и видимость',activity:'Активность',integrations:'Интеграции',settings:'Настройки',projectDetail:'Проект'};
+ document.getElementById('crumb').textContent=names[id]||'Workspace';
+ document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);
+}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+function openProject(id){
+ current=projects.find(p=>p.id===id);if(!current)return;
+ document.getElementById('detailTitle').textContent=current.name;document.getElementById('detailCrumb').textContent=current.name;
+ document.getElementById('detailDescription').textContent=current.desc;
+ document.getElementById('detailHero').style.setProperty('--cover1',current.c1);document.getElementById('detailHero').style.setProperty('--cover2',current.c2);
+ document.getElementById('detailStatus').innerHTML=`<span class="status"><i class="dot ${statusDot(current.status)}"></i>${current.status}</span>`;
+ document.getElementById('detailVisibility').textContent=current.visibility;
+ document.getElementById('detailVisibilitySelect').value=current.visibility;
+ document.getElementById('detailStateText').textContent=current.attention||'На данный момент нет отмеченных блокирующих вопросов. Проверьте следующий шаг и актуальность статуса.';
+ document.getElementById('nextStep').value=current.next||'';
+ document.getElementById('projectNotes').value=localStorage.getItem('projectos_note_'+current.id)||'';
+ document.querySelectorAll('.detail-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='summary'));
+ document.querySelectorAll('.detail-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-summary'));
+ showView('projectDetail');
+}
+document.querySelectorAll('.detail-tabs button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.detail-tabs button').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('.detail-panel').forEach(x=>x.classList.toggle('active',x.id==='tab-'+b.dataset.tab));
+}));
+function changeDetailVisibility(v){if(!current)return;current.visibility=v;persist();document.getElementById('detailVisibility').textContent=v;render();toast('Видимость изменена в локальном прототипе')}
+function saveNextStep(){if(!current)return;current.next=document.getElementById('nextStep').value;persist();toast('Следующий шаг сохранён')}
+function saveNotes(){if(!current)return;localStorage.setItem('projectos_note_'+current.id,document.getElementById('projectNotes').value);toast('Заметка сохранена')}
+function editCurrentProject(){if(!current)return;editingId=current.id;document.getElementById('modalTitle').textContent='Редактировать проект';document.getElementById('newName').value=current.name;document.getElementById('newDesc').value=current.desc;document.getElementById('newStatus').value=current.status;document.getElementById('newVisibility').value=current.visibility;openModal('projectModal')}
+function openModal(id){document.getElementById(id).classList.add('open');if(!editingId){document.getElementById('modalTitle').textContent='Новый проект';document.getElementById('newName').value='';document.getElementById('newDesc').value='';document.getElementById('newStatus').value='Разработка';document.getElementById('newVisibility').value='Приватный'}}
+function closeModal(id){document.getElementById(id).classList.remove('open');editingId=null}
+function saveProject(){
+ const name=document.getElementById('newName').value.trim();if(!name){toast('Укажите название проекта');return}
+ const data={name,desc:document.getElementById('newDesc').value.trim(),status:document.getElementById('newStatus').value,visibility:document.getElementById('newVisibility').value};
+ if(editingId){Object.assign(projects.find(p=>p.id===editingId),data);toast('Проект обновлён')}
+ else{const palette=[['#62558d','#263452'],['#8a624c','#3d3448'],['#467b78','#233b50']][projects.length%3];projects.push({id:'p'+Date.now(),symbol:'✧',type:'New project',attention:'',next:'Определить следующий шаг',c1:palette[0],c2:palette[1],...data});toast('Проект добавлен')}
+ persist();render();closeModal('projectModal');
+}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>el.classList.remove('show'),2400)}
+document.getElementById('projectSearch').addEventListener('input',filterProjects);
+document.getElementById('statusFilter').addEventListener('change',filterProjects);
+document.getElementById('visibilityFilter').addEventListener('change',filterProjects);
+function filterProjects(){const q=document.getElementById('projectSearch').value.toLowerCase(),s=document.getElementById('statusFilter').value,v=document.getElementById('visibilityFilter').value;document.getElementById('allProjects').innerHTML=projects.filter(p=>(p.name+' '+p.desc).toLowerCase().includes(q)&&(!s||p.status===s)&&(!v||p.visibility===v)).map(projectCard).join('')||'<div class="card sub">Ничего не найдено.</div>'}
+const sections=['Обзор','Документы','Контент','Участники','Финансы','Настройки'];
+const defaults=[[1,1,1,1,1],[1,1,1,0,0],[1,1,1,1,0],[1,1,1,1,0],[1,1,0,0,0],[1,1,0,0,0]];
+document.getElementById('permissionMatrix').innerHTML=sections.map((s,i)=>`<div class="access-row"><b>${s}</b>${defaults[i].map((v,j)=>`<div class="cell"><input type="checkbox" ${v?'checked':''} ${j===0?'disabled':''} aria-label="${s} role ${j}"></div>`).join('')}</div>`).join('');
+render();
+</script>
+</body>
+</html>
