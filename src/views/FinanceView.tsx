@@ -1,11 +1,20 @@
 import React, {useMemo, useState} from 'react';
 import {ArrowDownLeft, ArrowUpRight, FileDown, Plus, Wallet as WalletIcon, X} from 'lucide-react';
+import {
+  SUPPORTED_CURRENCIES,
+  aggregateTreasuryByCurrency,
+  computeWalletShareInCurrency,
+  formatMoney,
+  normalizeCurrencyCode,
+} from '../lib/financeMath';
+import {getDateKeyInTimeZone, getMonthKeyInTimeZone} from '../lib/timeUtils';
 import {Project, TransactionType, TreasuryTransaction, Wallet} from '../types/projectos';
 
 interface FinanceViewProps {
   projects: Project[];
   wallets: Wallet[];
   transactions: TreasuryTransaction[];
+  timezone?: string;
   onCreateWallet: (payload: {
     name: string;
     projectId?: string;
@@ -29,17 +38,23 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   projects,
   wallets,
   transactions,
+  timezone = 'UTC',
   onCreateWallet,
   onLogTransaction,
   onExportTreasuryPdf,
 }) => {
   const [selectedWalletId, setSelectedWalletId] = useState<string>('');
+  const [currencyFilter, setCurrencyFilter] = useState<string>('ALL');
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [txModalOpen, setTxModalOpen] = useState(false);
+
+  const todayKey = useMemo(() => getDateKeyInTimeZone(Date.now(), timezone), [timezone]);
+  const currentMonth = useMemo(() => getMonthKeyInTimeZone(Date.now(), timezone), [timezone]);
 
   // Wallet form
   const [wName, setWName] = useState('');
   const [wProjectId, setWProjectId] = useState('');
+  const [wCurrency, setWCurrency] = useState('USD');
   const [wBalance, setWBalance] = useState('0');
   const [wBudget, setWBudget] = useState('500');
   const [wAccent, setWAccent] = useState('#8b9cff');
@@ -49,36 +64,43 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   const [txType, setTxType] = useState<TransactionType>('expense');
   const [txAmount, setTxAmount] = useState('');
   const [txCategory, setTxCategory] = useState('Operations');
-  const [txDate, setTxDate] = useState(new Date().toISOString().slice(0, 10));
+  const [txDate, setTxDate] = useState(todayKey);
   const [txNote, setTxNote] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const totalBalance = useMemo(
-    () => wallets.reduce((acc, w) => acc + w.balance, 0),
-    [wallets]
+  const currencySummaries = useMemo(
+    () => aggregateTreasuryByCurrency(wallets, transactions, currentMonth),
+    [wallets, transactions, currentMonth]
   );
 
-  const monthlyExpensesLogged = useMemo(() => {
-    const currentMonth = new Date().toISOString().slice(0, 7);
-    return transactions
-      .filter((t) => t.type === 'expense' && t.date.startsWith(currentMonth))
-      .reduce((acc, t) => acc + t.amount, 0);
-  }, [transactions]);
-
-  const totalMonthlyBudget = useMemo(
-    () => wallets.reduce((acc, w) => acc + w.monthlyBudget, 0),
-    [wallets]
+  const availableCurrencies = useMemo(
+    () => currencySummaries.map((s) => s.currency),
+    [currencySummaries]
   );
 
-  const filteredTx = useMemo(
+  const walletMap = useMemo(() => new Map(wallets.map((w) => [w.id, w])), [wallets]);
+
+  const visibleWallets = useMemo(
     () =>
-      selectedWalletId
-        ? transactions.filter((t) => t.walletId === selectedWalletId)
-        : transactions,
-    [transactions, selectedWalletId]
+      currencyFilter === 'ALL'
+        ? wallets
+        : wallets.filter((w) => normalizeCurrencyCode(w.currency) === currencyFilter),
+    [wallets, currencyFilter]
   );
 
-  const walletNames = useMemo(() => new Map(wallets.map((w) => [w.id, w.name])), [wallets]);
+  const filteredTx = useMemo(() => {
+    return transactions.filter((t) => {
+      if (selectedWalletId && t.walletId !== selectedWalletId) return false;
+      if (currencyFilter !== 'ALL') {
+        const w = walletMap.get(t.walletId);
+        if (!w || normalizeCurrencyCode(w.currency) !== currencyFilter) return false;
+      }
+      return true;
+    });
+  }, [transactions, selectedWalletId, currencyFilter, walletMap]);
+
+  const activeTxWallet = walletMap.get(txWalletId || selectedWalletId || wallets[0]?.id || '');
+  const activeTxCurrency = normalizeCurrencyCode(activeTxWallet?.currency);
 
   const handleAddWallet = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +110,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
       await onCreateWallet({
         name: wName.trim(),
         projectId: wProjectId || undefined,
-        currency: 'USD',
+        currency: normalizeCurrencyCode(wCurrency),
         balance: Number(wBalance) || 0,
         monthlyBudget: Math.max(0, Number(wBudget) || 0),
         accentColor: wAccent,
@@ -124,6 +146,8 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
     }
   };
 
+  const primarySummary = currencySummaries[0];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -133,7 +157,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
             Finance & Treasury
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Project wallets, operating budgets, and transaction ledger (workspace-managed figures without external bank feeds).
+            Multi-currency project wallets, operating budgets, and ledger tracking without mixing currencies.
           </p>
         </div>
 
@@ -159,6 +183,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
             disabled={wallets.length === 0}
             onClick={() => {
               setTxWalletId(selectedWalletId || wallets[0]?.id || '');
+              setTxDate(todayKey);
               setTxModalOpen(true);
             }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-400 disabled:opacity-50 whitespace-nowrap"
@@ -169,55 +194,154 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
         </div>
       </div>
 
-      {/* Portfolio Treasury Summary */}
+      {/* Portfolio Treasury Summary (Strictly Per-Currency) */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-5">
-          <div className="text-xs text-[var(--text-muted)]">Total Portfolio Balance</div>
-          <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
-            {wallets.length > 0 ? `$${totalBalance.toLocaleString('en-US')}` : '$—'}
+          <div className="text-xs text-[var(--text-muted)]">
+            {currencySummaries.length > 1 ? 'Balances by Currency' : 'Total Portfolio Balance'}
           </div>
-          <div className="mt-1 text-xs text-[var(--text-muted)]">
-            Across {wallets.length} workspace wallet{wallets.length === 1 ? '' : 's'}
+          {currencySummaries.length === 0 ? (
+            <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
+              —
+            </div>
+          ) : currencySummaries.length === 1 && primarySummary ? (
+            <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
+              {formatMoney(primarySummary.totalBalance, primarySummary.currency)}
+            </div>
+          ) : (
+            <div className="mt-2 space-y-1.5">
+              {currencySummaries.map((s) => (
+                <div key={s.currency} className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">{s.currency}</span>
+                  <span className="text-lg font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                    {formatMoney(s.totalBalance, s.currency)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-2 text-xs text-[var(--text-muted)]">
+            Across {wallets.length} wallet{wallets.length === 1 ? '' : 's'}
+            {currencySummaries.length > 1 ? ` · ${currencySummaries.length} currencies isolated` : ''}
           </div>
         </div>
 
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-5">
-          <div className="text-xs text-[var(--text-muted)]">Operating Expenses (This Month)</div>
-          <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
-            {transactions.length > 0 ? `$${monthlyExpensesLogged.toLocaleString('en-US')}` : '$—'}
+          <div className="text-xs text-[var(--text-muted)]">
+            Operating Expenses ({currentMonth})
           </div>
-          <div className="mt-1 text-xs text-[var(--text-muted)]">
-            Monthly target allocation: ${totalMonthlyBudget.toLocaleString('en-US')}
-          </div>
+          {currencySummaries.length === 0 ? (
+            <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
+              —
+            </div>
+          ) : currencySummaries.length === 1 && primarySummary ? (
+            <>
+              <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                {formatMoney(primarySummary.monthlyExpenses, primarySummary.currency)}
+              </div>
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
+                Monthly allocation: {formatMoney(primarySummary.totalMonthlyBudget, primarySummary.currency)}
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 space-y-1.5">
+              {currencySummaries.map((s) => (
+                <div key={s.currency} className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-mono text-[var(--text-muted)]">{s.currency}</span>
+                  <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                    <strong>{formatMoney(s.monthlyExpenses, s.currency)}</strong>
+                    <span className="text-[var(--text-muted)]">
+                      {' / '}
+                      {formatMoney(s.totalMonthlyBudget, s.currency)}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-5">
           <div className="text-xs text-[var(--text-muted)]">Reserve Coverage</div>
-          <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-emerald-400">
-            {totalMonthlyBudget > 0 ? `${(totalBalance / totalMonthlyBudget).toFixed(1)} mo` : '—'}
-          </div>
-          <div className="mt-1 text-xs text-[var(--text-muted)]">
-            Runway at current monthly allocation
-          </div>
+          {currencySummaries.length <= 1 ? (
+            <>
+              <div className="mt-2 text-3xl font-mono font-bold tabular-nums text-emerald-400">
+                {primarySummary?.runwayMonths !== null && primarySummary?.runwayMonths !== undefined
+                  ? `${primarySummary.runwayMonths.toFixed(1)} mo`
+                  : '—'}
+              </div>
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
+                Runway at current monthly allocation
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 space-y-1.5">
+              {currencySummaries.map((s) => (
+                <div key={s.currency} className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">{s.currency}</span>
+                  <span className="text-base font-mono font-bold tabular-nums text-emerald-400">
+                    {s.runwayMonths !== null ? `${s.runwayMonths.toFixed(1)} mo` : '—'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
       {/* Individual Project Wallets */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Individual Wallets</h2>
-          {selectedWalletId && (
-            <button
-              type="button"
-              onClick={() => setSelectedWalletId('')}
-              className="text-xs text-indigo-400 hover:underline"
-            >
-              Show all wallets
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {availableCurrencies.length > 1 && (
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrencyFilter('ALL');
+                    setSelectedWalletId('');
+                  }}
+                  className={`rounded-md px-2.5 py-1 font-medium ${
+                    currencyFilter === 'ALL'
+                      ? 'bg-indigo-500 text-white'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  All
+                </button>
+                {availableCurrencies.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => {
+                      setCurrencyFilter(code);
+                      setSelectedWalletId('');
+                    }}
+                    className={`rounded-md px-2.5 py-1 font-mono font-medium ${
+                      currencyFilter === code
+                        ? 'bg-indigo-500 text-white'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+            )}
+            {selectedWalletId && (
+              <button
+                type="button"
+                onClick={() => setSelectedWalletId('')}
+                className="text-xs text-indigo-400 hover:underline"
+              >
+                Show all wallets
+              </button>
+            )}
+          </div>
         </div>
 
-        {wallets.length === 0 ? (
+        {visibleWallets.length === 0 ? (
           <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-8 text-center space-y-3">
             <WalletIcon className="w-6 h-6 mx-auto text-[var(--text-muted)]" />
             <p className="text-sm text-[var(--text-muted)]">
@@ -234,9 +358,9 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {wallets.map((w) => {
-              const sharePct =
-                totalBalance > 0 ? Math.max(0, Math.round((w.balance / totalBalance) * 100)) : 0;
+            {visibleWallets.map((w) => {
+              const code = normalizeCurrencyCode(w.currency);
+              const sharePct = computeWalletShareInCurrency(w, currencySummaries);
               const isSelected = selectedWalletId === w.id;
               return (
                 <button
@@ -249,19 +373,28 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       : 'border-[var(--border-hairline)] bg-[var(--surface-panel)] hover:border-indigo-400/50'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[var(--text-primary)]">{w.name}</span>
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{backgroundColor: w.accentColor || '#8b9cff'}}
-                    />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {w.name}
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="rounded px-1.5 py-0.5 text-[10px] font-mono bg-white/5 text-[var(--text-muted)] border border-[var(--border-hairline)]">
+                        {code}
+                      </span>
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{backgroundColor: w.accentColor || '#8b9cff'}}
+                      />
+                    </div>
                   </div>
                   <div className="mt-3 text-2xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
-                    ${w.balance.toLocaleString('en-US')}
+                    {formatMoney(w.balance, code)}
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-muted)]">
-                    <span>Budget ${w.monthlyBudget.toLocaleString('en-US')}/mo</span>
-                    <span className="font-mono tabular-nums">{sharePct}% share</span>
+                    <span>Budget {formatMoney(w.monthlyBudget, code)}/mo</span>
+                    <span className="font-mono tabular-nums">
+                      {sharePct}% of {code}
+                    </span>
                   </div>
                   <div className="mt-2.5 h-1.5 w-full rounded-full bg-black/20 dark:bg-white/10 overflow-hidden">
                     <div
@@ -283,7 +416,9 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">
           {selectedWalletId
-            ? `Ledger · ${walletNames.get(selectedWalletId) || 'Wallet'}`
+            ? `Ledger · ${walletMap.get(selectedWalletId)?.name || 'Wallet'}`
+            : currencyFilter !== 'ALL'
+            ? `Ledger · ${currencyFilter}`
             : 'Recent Ledger Activity'}
         </h2>
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] overflow-x-auto">
@@ -305,36 +440,41 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredTx.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-white/[0.02]">
-                    <td className="py-3 px-4 font-mono tabular-nums text-[var(--text-muted)]">
-                      {tx.date}
-                    </td>
-                    <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
-                      {walletNames.get(tx.walletId) || '—'}
-                    </td>
-                    <td className="py-3 px-4 text-[var(--text-muted)]">{tx.category}</td>
-                    <td className="py-3 px-4 text-[var(--text-muted)]">{tx.note || '—'}</td>
-                    <td
-                      className={`py-3 px-4 text-right font-mono font-semibold tabular-nums ${
-                        tx.type === 'income'
-                          ? 'text-emerald-400'
-                          : tx.type === 'expense'
-                          ? 'text-rose-400'
-                          : 'text-indigo-400'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1 justify-end">
-                        {tx.type === 'income' ? (
-                          <ArrowDownLeft className="w-3 h-3" />
-                        ) : (
-                          <ArrowUpRight className="w-3 h-3" />
-                        )}
-                        {tx.type === 'income' ? '+' : '-'}${tx.amount.toLocaleString('en-US')}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                filteredTx.map((tx) => {
+                  const parentWallet = walletMap.get(tx.walletId);
+                  const txCurrency = normalizeCurrencyCode(parentWallet?.currency);
+                  return (
+                    <tr key={tx.id} className="hover:bg-white/[0.02]">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[var(--text-muted)]">
+                        {tx.date}
+                      </td>
+                      <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
+                        {parentWallet?.name || '—'}
+                      </td>
+                      <td className="py-3 px-4 text-[var(--text-muted)]">{tx.category}</td>
+                      <td className="py-3 px-4 text-[var(--text-muted)]">{tx.note || '—'}</td>
+                      <td
+                        className={`py-3 px-4 text-right font-mono font-semibold tabular-nums ${
+                          tx.type === 'income'
+                            ? 'text-emerald-400'
+                            : tx.type === 'expense'
+                            ? 'text-rose-400'
+                            : 'text-indigo-400'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1 justify-end">
+                          {tx.type === 'income' ? (
+                            <ArrowDownLeft className="w-3 h-3" />
+                          ) : (
+                            <ArrowUpRight className="w-3 h-3" />
+                          )}
+                          {tx.type === 'income' ? '+' : '-'}
+                          {formatMoney(tx.amount, txCurrency)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -363,31 +503,47 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                   maxLength={100}
                   value={wName}
                   onChange={(e) => setWName(e.target.value)}
-                  placeholder="e.g. Core Operations or General Reserve"
+                  placeholder="e.g. Core Operations or Manila Reserve"
                   className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-indigo-400"
                 />
               </div>
-              <div>
-                <label className="block text-xs text-[var(--text-muted)] mb-1">
-                  Linked Project (Optional)
-                </label>
-                <select
-                  value={wProjectId}
-                  onChange={(e) => setWProjectId(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                >
-                  <option value="">General Reserve / Unlinked</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">
+                    Linked Project (Optional)
+                  </label>
+                  <select
+                    value={wProjectId}
+                    onChange={(e) => setWProjectId(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                  >
+                    <option value="">General Reserve / Unlinked</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">Currency</label>
+                  <select
+                    value={wCurrency}
+                    onChange={(e) => setWCurrency(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs font-mono text-[var(--text-primary)]"
+                  >
+                    {SUPPORTED_CURRENCIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs text-[var(--text-muted)] mb-1">
-                    Initial Balance (USD)
+                    Initial Balance ({wCurrency})
                   </label>
                   <input
                     type="number"
@@ -399,7 +555,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs text-[var(--text-muted)] mb-1">
-                    Monthly Budget (USD)
+                    Monthly Budget ({wCurrency})
                   </label>
                   <input
                     type="number"
@@ -467,7 +623,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                 >
                   {wallets.map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.name} (${w.balance.toLocaleString('en-US')})
+                      {w.name} ({formatMoney(w.balance, w.currency)})
                     </option>
                   ))}
                 </select>
@@ -486,7 +642,9 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-[var(--text-muted)] mb-1">Amount (USD)</label>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">
+                    Amount ({activeTxCurrency})
+                  </label>
                   <input
                     required
                     type="number"

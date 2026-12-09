@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {ContactModal} from '../components/ContactModal';
 import {sanitizeTelHref, telegramHref, whatsappHref} from '../lib/contactLinks';
+import {formatMoney} from '../lib/financeMath';
 import {
   CATEGORY_META,
   FIELD_LIMITS,
@@ -316,7 +317,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           <div className="text-xs text-white/80">{project.visibility}</div>
           {wallet && (
             <div className="text-xs font-mono tabular-nums text-white/90 pt-1">
-              Treasury: ${wallet.balance.toLocaleString('en-US')}
+              Treasury: {formatMoney(wallet.balance, wallet.currency)}
             </div>
           )}
         </div>

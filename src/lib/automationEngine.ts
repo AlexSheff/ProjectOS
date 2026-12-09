@@ -48,6 +48,7 @@ export interface RuleEvaluationContext {
   mediaAssets: MediaAsset[];
   channels: PublishingChannel[];
   jobs: PublishingJob[];
+  recentExecutions?: AutomationExecution[];
   nowMs?: number;
   timezone?: string;
 }
@@ -65,7 +66,8 @@ export interface RuleEvaluationResult {
 
 export function canRuleExecute(
   rule: AutomationRule,
-  nowMs: number
+  nowMs: number,
+  recentExecutions?: AutomationExecution[]
 ): {allowed: boolean; reason?: string} {
   if (!rule.enabled) {
     return {allowed: false, reason: 'Rule is disabled.'};
@@ -86,6 +88,17 @@ export function canRuleExecute(
           reason: `Cooldown active (${Math.ceil(rule.cooldownMinutes - elapsedMinutes)} min remaining).`,
         };
       }
+    }
+  }
+  if (recentExecutions && rule.cooldownMinutes > 0) {
+    const latestSuccess = recentExecutions.find(
+      (e) => e.ruleId === rule.id && e.status === 'succeeded'
+    );
+    if (latestSuccess && (nowMs - latestSuccess.executedAtMs) / 60_000 < rule.cooldownMinutes) {
+      return {
+        allowed: false,
+        reason: 'Recent execution already recorded within cooldown window.',
+      };
     }
   }
   return {allowed: true};
@@ -131,7 +144,7 @@ export function evaluateAutomationRule(
     ? rule.executionCount >= rule.maxExecutions
       ? {allowed: false, reason: `Execution cap reached (${rule.executionCount}/${rule.maxExecutions}).`}
       : {allowed: true}
-    : canRuleExecute(rule, nowMs);
+    : canRuleExecute(rule, nowMs, ctx.recentExecutions);
 
   if (!guard.allowed) {
     return {

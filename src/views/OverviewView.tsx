@@ -10,6 +10,7 @@ import {
   Sparkles,
   Wallet as WalletIcon,
 } from 'lucide-react';
+import {aggregateTreasuryByCurrency, formatMoney} from '../lib/financeMath';
 import {
   ActivityEvent,
   FIELD_LIMITS,
@@ -71,8 +72,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 4);
 
-  const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
-  const totalBudget = wallets.reduce((sum, w) => sum + w.monthlyBudget, 0);
+  const currencySummaries = aggregateTreasuryByCurrency(wallets, []);
+  const primaryTreasury = currencySummaries[0];
   const activeCount = projects.filter((p) => p.status === 'Active').length;
   const attentionCount = projects.filter((p) => Boolean(p.attention)).length;
 
@@ -177,13 +178,42 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
 
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-4">
-          <div className="text-xs text-[var(--text-muted)]">Treasury Balance</div>
-          <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
-            ${totalBalance.toLocaleString('en-US')}
+          <div className="text-xs text-[var(--text-muted)]">
+            {currencySummaries.length > 1 ? 'Treasury (Multi-Currency)' : 'Treasury Balance'}
           </div>
-          <div className="mt-1 text-xs text-[var(--text-muted)]">
-            ${totalBudget.toLocaleString('en-US')} monthly allocation
-          </div>
+          {currencySummaries.length === 0 ? (
+            <>
+              <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                —
+              </div>
+              <div className="mt-1 text-xs text-[var(--text-muted)]">No wallets configured</div>
+            </>
+          ) : currencySummaries.length === 1 && primaryTreasury ? (
+            <>
+              <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                {formatMoney(primaryTreasury.totalBalance, primaryTreasury.currency)}
+              </div>
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
+                {formatMoney(primaryTreasury.totalMonthlyBudget, primaryTreasury.currency)} monthly allocation
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mt-2 space-y-1">
+                {currencySummaries.slice(0, 2).map((s) => (
+                  <div key={s.currency} className="flex items-baseline justify-between gap-2">
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">{s.currency}</span>
+                    <span className="text-base font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                      {formatMoney(s.totalBalance, s.currency)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {currencySummaries.length} separate currencies
+              </div>
+            </>
+          )}
         </div>
 
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] p-4">
@@ -328,7 +358,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <div key={w.id} className="flex items-center justify-between py-1 border-b border-[var(--border-hairline)] last:border-0">
                   <span className="text-[var(--text-primary)] truncate">{w.name}</span>
                   <span className="font-mono tabular-nums text-[var(--text-muted)]">
-                    ${w.balance.toLocaleString('en-US')}
+                    {formatMoney(w.balance, w.currency)}
                   </span>
                 </div>
               ))}

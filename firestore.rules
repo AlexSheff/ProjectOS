@@ -33,8 +33,22 @@ service cloud.firestore {
       return data.ownerId is string && data.ownerId == request.auth.uid;
     }
 
+    function isStringItem(val) {
+      return val is string && val.size() <= 500;
+    }
+
     function isStringList10(arr) {
-      return arr is list && arr.size() <= 10 && (arr.size() == 0 || arr[0] is string);
+      return arr is list && arr.size() <= 10 &&
+        (arr.size() < 1 || isStringItem(arr[0])) &&
+        (arr.size() < 2 || isStringItem(arr[1])) &&
+        (arr.size() < 3 || isStringItem(arr[2])) &&
+        (arr.size() < 4 || isStringItem(arr[3])) &&
+        (arr.size() < 5 || isStringItem(arr[4])) &&
+        (arr.size() < 6 || isStringItem(arr[5])) &&
+        (arr.size() < 7 || isStringItem(arr[6])) &&
+        (arr.size() < 8 || isStringItem(arr[7])) &&
+        (arr.size() < 9 || isStringItem(arr[8])) &&
+        (arr.size() < 10 || isStringItem(arr[9]));
     }
 
     function isProjectOwner(projectId) {

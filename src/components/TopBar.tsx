@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
-import {Bell, Menu, Moon, Plus, Sun, WifiOff} from 'lucide-react';
+import {AlertTriangle, Bell, CheckCircle2, HardDrive, Menu, Moon, Plus, RefreshCw, Sun, WifiOff} from 'lucide-react';
+import {SyncStatusState} from '../lib/syncResilience';
 import {TaskItem, ViewId} from '../types/projectos';
 import {PWAInstallButton} from './PWAInstallButton';
 
@@ -8,11 +9,15 @@ interface TopBarProps {
   projectTitle?: string;
   theme: 'dark' | 'light';
   isOnline: boolean;
+  syncState?: SyncStatusState;
+  pwaUpdateAvailable?: boolean;
   dueSoonTasks: TaskItem[];
   onToggleTheme: () => void;
   onOpenMobileMenu: () => void;
   onNewProject: () => void;
   onSelectTaskView: () => void;
+  onRetrySync?: () => void;
+  onApplyPwaUpdate?: () => void;
 }
 
 const VIEW_LABELS: Record<ViewId, string> = {
@@ -34,13 +39,20 @@ export const TopBar: React.FC<TopBarProps> = ({
   projectTitle,
   theme,
   isOnline,
+  syncState,
+  pwaUpdateAvailable,
   dueSoonTasks,
   onToggleTheme,
   onOpenMobileMenu,
   onNewProject,
   onSelectTaskView,
+  onRetrySync,
+  onApplyPwaUpdate,
 }) => {
   const [showAlerts, setShowAlerts] = useState(false);
+
+  const effectiveStatus = !isOnline ? 'offline' : syncState?.status || 'synced';
+  const mode = syncState?.mode || 'local';
 
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/90 backdrop-blur-md px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
@@ -64,10 +76,65 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0">
-        {!isOnline && (
+        {pwaUpdateAvailable && onApplyPwaUpdate && (
+          <button
+            type="button"
+            onClick={onApplyPwaUpdate}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition-colors whitespace-nowrap"
+            title="A newer cached version of ProjectOS is ready"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Update Ready</span>
+          </button>
+        )}
+
+        {effectiveStatus === 'offline' && (
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-400 whitespace-nowrap">
             <WifiOff className="w-3.5 h-3.5" />
-            <span>Offline Cache</span>
+            <span className="hidden sm:inline">Offline Cache</span>
+          </div>
+        )}
+
+        {effectiveStatus === 'error' && (
+          <button
+            type="button"
+            onClick={onRetrySync}
+            title={syncState?.lastError || 'Cloud synchronization error'}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25 transition-colors whitespace-nowrap"
+          >
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sync Error · Retry</span>
+          </button>
+        )}
+
+        {effectiveStatus === 'syncing' && (
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-300 whitespace-nowrap">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            <span className="hidden sm:inline">Syncing…</span>
+          </div>
+        )}
+
+        {effectiveStatus === 'synced' && mode === 'cloud' && (
+          <div
+            className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 whitespace-nowrap"
+            title={
+              syncState?.lastSyncedAtIso
+                ? `Last synced ${syncState.lastSyncedAtIso}`
+                : 'Connected to Cloud Firestore'
+            }
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Cloud Synced</span>
+          </div>
+        )}
+
+        {effectiveStatus === 'synced' && mode === 'local' && (
+          <div
+            className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] whitespace-nowrap"
+            title="Stored locally in this browser"
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            <span>Local Mode</span>
           </div>
         )}
 

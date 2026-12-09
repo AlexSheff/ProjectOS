@@ -39,8 +39,11 @@ jobs:
       - name: Lint Firestore security rules
         run: npx eslint firestore.rules
 
-      - name: Run Content Factory tests
-        run: npx tsx --test tests/contentFactory.test.ts
+      - name: Verify Cloud Functions TypeScript build
+        run: npm --prefix functions run build
+
+      - name: Run unit and integration tests
+        run: npx tsx --test tests/*.test.ts
 
       - name: Build static bundle
         env:
